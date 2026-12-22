@@ -1,0 +1,215 @@
+/* Colors come from theme.css (configurable in the settings panel). */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+main {
+  height: 100vh;
+  padding: 10px;
+}
+
+/* Channels fill the entire widget viewport */
+.strip-row {
+  height: 100%;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 10px;
+}
+
+/* --- Channel strip --- */
+
+.strip {
+  min-width: 0;
+  height: 100%;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transition: border-color 0.15s;
+}
+
+.strip.muted {
+  border-color: var(--danger);
+}
+
+.strip-icon {
+  width: 42px;
+  height: 42px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.strip-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.strip-name {
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- Fader (grows to fill the strip height, big touch thumb) --- */
+
+.fader-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.fader {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 auto;
+  min-height: 80px;
+  width: 14px;
+  /* Level meter: --level (0-100%) is filled from the bottom in accent color,
+     the rest stays as the fader track. Updated live by the widget. */
+  background: linear-gradient(
+    to top,
+    var(--accent) 0%,
+    var(--accent) var(--level, 0%),
+    var(--fader-track) var(--level, 0%),
+    var(--fader-track) 100%
+  );
+  border-radius: 7px;
+  outline: none;
+  cursor: pointer;
+  touch-action: none;
+  writing-mode: vertical-lr;
+  direction: rtl;
+}
+
+.fader::-webkit-slider-runnable-track {
+  /* Let the input's level-meter gradient show through the track. */
+  background: transparent;
+  border-radius: 7px;
+}
+
+.fader::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--accent-2);
+  border: 2px solid var(--accent);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+  cursor: grab;
+}
+
+.fader::-moz-range-thumb {
+  width: 44px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--accent-2);
+  border: 2px solid var(--accent);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+  cursor: grab;
+}
+
+.fader-value {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Mix routing toggles (big touch pills) --- */
+
+.mix-toggles {
+  width: 100%;
+  border-top: 2px solid var(--border);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mix-toggle {
+  width: 100%;
+  border: 2px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text-dim);
+  border-radius: 12px;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+.mix-toggle:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.mix-toggle.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.mix-toggle:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+.mix-toggle:disabled:hover {
+  border-color: var(--border);
+  color: var(--text-dim);
+}
+
+/* --- Empty state --- */
+
+.empty {
+  color: var(--text-dim);
+  font-size: 15px;
+  padding: 20px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  width: 100%;
+  text-align: center;
+}

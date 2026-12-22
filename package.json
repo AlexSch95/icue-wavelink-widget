@@ -1,0 +1,35 @@
+{
+  "name": "wavelinkify",
+  "version": "0.1.0",
+  "description": "Web panel to control Elgato Wave Link faders via @darrellvs/node-wave-link-sdk",
+  "type": "module",
+  "main": "server/index.ts",
+  "scripts": {
+    "dev": "tsx watch server/index.ts",
+    "start": "tsx server/index.ts",
+    "typecheck": "tsc --noEmit",
+    "build:companion": "node scripts/build-companion.mjs"
+  },
+  "keywords": [
+    "elgato",
+    "wave-link",
+    "fader",
+    "web-panel"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@darrellvs/node-wave-link-sdk": "^2.0.4",
+    "express": "^4.19.2",
+    "trayicon": "^1.2.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.5.0",
+    "@types/ws": "^8.5.12",
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6",
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.4"
+  }
+}

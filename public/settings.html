@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WaveLinkify — Settings</title>
+  <style>
+    :root {
+      --bg: #0e0e0e;
+      --panel: #161616;
+      --panel-2: #1e1e1e;
+      --border: #2c2c2c;
+      --text: #e8e8e8;
+      --text-dim: #9a9a9a;
+      --accent: #c9c9c9;
+      --accent-text: #111111;
+      --ok: #3ddc84;
+      --warn: #ffb454;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, sans-serif;
+      padding: 24px;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+    h1 { font-size: 18px; margin-bottom: 20px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); margin-bottom: 12px; }
+    label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 6px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    input[type="number"] {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 14px;
+      width: 120px;
+    }
+    textarea {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font: 12px/1.5 Consolas, monospace;
+      resize: vertical;
+      min-height: 60px;
+    }
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .color-field label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+    .color-field input[type="color"] {
+      width: 100%;
+      height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel-2);
+      cursor: pointer;
+      padding: 2px;
+    }
+    button.secondary {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+    }
+    button.secondary:hover { color: var(--text); border-color: var(--accent); }
+    button {
+      background: var(--accent);
+      border: none;
+      color: var(--accent-text);
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.1); }
+    .msg { font-size: 12px; margin-top: 8px; min-height: 16px; }
+    .msg.ok { color: var(--ok); }
+    .msg.warn { color: var(--warn); }
+    .placeholder {
+      font-size: 12px;
+      color: var(--text-dim);
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+    .list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+    .chip input { accent-color: var(--accent); }
+    .chip.disabled { opacity: 0.5; }
+    input[type="text"] {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 14px;
+      width: 100%;
+    }
+    input[type="text"]::placeholder { color: var(--text-dim); }
+    .alias-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .alias-row .mix-name {
+      flex: 0 0 45%;
+      font-size: 13px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .alias-row input[type="text"] { flex: 1; }
+  </style>
+</head>
+<body>
+  <h1>WaveLinkify — Einstellungen</h1>
+
+  <div class="card">
+    <h2>Server</h2>
+    <label for="port">Port</label>
+    <div class="row">
+      <input type="number" id="port" min="1" max="65535" />
+      <button id="save-port">Speichern</button>
+    </div>
+    <div class="msg" id="port-msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Farben (Widget)</h2>
+    <div class="color-grid" id="theme-grid"></div>
+    <div class="row">
+      <button id="save-theme">Farben speichern</button>
+      <button id="reset-theme" class="secondary">Zurücksetzen</button>
+    </div>
+    <div class="msg" id="theme-msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Xeneon Edge / iFrame</h2>
+    <label for="iframe-code">iframe-Code für die Xeneon-Edge-App (iCUE-iframe) — kopieren und dort einfügen:</label>
+    <textarea id="iframe-code" readonly spellcheck="false"></textarea>
+    <div class="row">
+      <button id="copy-iframe">Kopieren</button>
+    </div>
+    <div class="msg" id="iframe-msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Kanäle ausblenden</h2>
+    <div class="list" id="channels-list"></div>
+    <div class="placeholder">Ausblenden-Funktion folgt in einem späteren Schritt.</div>
+  </div>
+
+  <div class="card">
+    <h2>Mixes ausblenden</h2>
+    <label>Ausgeblendete Mixes werden im Widget nicht mehr als Button unter jedem Kanal angezeigt.</label>
+    <div class="list" id="mixes-list"></div>
+    <div class="row">
+      <button id="save-hidden-mixes">Ausblenden speichern</button>
+    </div>
+    <div class="msg" id="hidden-mixes-msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Mixes umbenennen (Anzeigename im Widget)</h2>
+    <label>Setze hier einen Anzeigenamen, der nur im Widget anstelle des echten Mix-Namens erscheint — z. B. „Fernseher" → „TV". Leer lassen, um den echten Namen zu verwenden.</label>
+    <div id="alias-list"></div>
+    <div class="row">
+      <button id="save-aliases">Anzeigenamen speichern</button>
+    </div>
+    <div class="msg" id="aliases-msg"></div>
+  </div>
+
+  <script>
+    const portInput = document.getElementById('port');
+    const portMsg = document.getElementById('port-msg');
+    const channelsList = document.getElementById('channels-list');
+    const mixesList = document.getElementById('mixes-list');
+    const hiddenMixesMsg = document.getElementById('hidden-mixes-msg');
+    const aliasList = document.getElementById('alias-list');
+    const aliasesMsg = document.getElementById('aliases-msg');
+    const iframeCode = document.getElementById('iframe-code');
+    const iframeMsg = document.getElementById('iframe-msg');
+
+    function updateIframeCode(port) {
+      iframeCode.value =
+        `<iframe src="http://localhost:${port}/" style="width:100%;height:100%;border:none;"></iframe>`;
+    }
+
+    document.getElementById('copy-iframe').addEventListener('click', async () => {
+      iframeCode.select();
+      try {
+        await navigator.clipboard.writeText(iframeCode.value);
+        iframeMsg.textContent = 'Kopiert!';
+        iframeMsg.className = 'msg ok';
+      } catch {
+        iframeMsg.textContent = 'Kopieren fehlgeschlagen — bitte manuell markieren (Strg+C).';
+        iframeMsg.className = 'msg warn';
+      }
+    });
+
+    // --- Theme colors ---
+    const THEME_FIELDS = [
+      ['bg', 'Hintergrund — Widget-Hintergrund'],
+      ['panel', 'Panel — Hintergrund der Kanal-Streifen'],
+      ['panel2', 'Panel dunkel — Buttons & Eingabefelder'],
+      ['border', 'Rahmen — Ränder der Panels & Buttons'],
+      ['text', 'Text — Kanalnamen, Fader-Wert'],
+      ['textDim', 'Text dezent — Beschriftungen, inaktive Buttons'],
+      ['accent', 'Akzent — aktive Mix-Buttons, Fader-Griff, Buttons'],
+      ['accent2', 'Akzent hell — Fader-Griff-Füllung'],
+      ['accentText', 'Akzent-Text — Textfarbe der aktiven Mix-Buttons'],
+      ['danger', 'Gefahr — Rahmen bei gemutetem Kanal'],
+      ['faderTrack', 'Fader-Bahn — Hintergrund der Fader-Spur'],
+    ];
+    const DEFAULT_THEME = {
+      bg: '#0e0e0e', panel: '#161616', panel2: '#1e1e1e', border: '#2c2c2c',
+      text: '#e8e8e8', textDim: '#9a9a9a', accent: '#c9c9c9', accent2: '#e6e6e6',
+      accentText: '#111111', danger: '#d9534f', faderTrack: '#2c2c2c',
+    };
+    const themeGrid = document.getElementById('theme-grid');
+    const themeMsg = document.getElementById('theme-msg');
+    const themeInputs = {};
+
+    for (const [key, label] of THEME_FIELDS) {
+      const field = document.createElement('div');
+      field.className = 'color-field';
+      const lbl = document.createElement('label');
+      lbl.textContent = label;
+      const input = document.createElement('input');
+      input.type = 'color';
+      input.dataset.themeKey = key;
+      themeInputs[key] = input;
+      field.appendChild(lbl);
+      field.appendChild(input);
+      themeGrid.appendChild(field);
+    }
+
+    function applyThemeToInputs(theme) {
+      for (const [key] of THEME_FIELDS) {
+        themeInputs[key].value = theme[key] || DEFAULT_THEME[key];
+      }
+    }
+
+    document.getElementById('save-theme').addEventListener('click', async () => {
+      const theme = {};
+      for (const [key] of THEME_FIELDS) theme[key] = themeInputs[key].value;
+      const res = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ theme }),
+      });
+      const data = await res.json();
+      themeMsg.textContent = data.ok
+        ? 'Farben gespeichert — das Widget wird sofort aktualisiert.'
+        : 'Fehler beim Speichern.';
+      themeMsg.className = data.ok ? 'msg ok' : 'msg warn';
+    });
+
+    document.getElementById('reset-theme').addEventListener('click', () => {
+      applyThemeToInputs(DEFAULT_THEME);
+      themeMsg.textContent = 'Auf Standardwerte gesetzt — „Farben speichern" klicken.';
+      themeMsg.className = 'msg warn';
+    });
+
+    async function load() {
+      const [config, state] = await Promise.all([
+        fetch('/api/config').then((r) => r.json()),
+        fetch('/api/state').then((r) => r.json()),
+      ]);
+      portInput.value = config.port;
+      updateIframeCode(config.port);
+      applyThemeToInputs(config.theme || DEFAULT_THEME);
+
+      channelsList.innerHTML = '';
+      for (const ch of state.channels) {
+        const chip = document.createElement('label');
+        chip.className = 'chip disabled';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.disabled = true;
+        chip.appendChild(cb);
+        chip.appendChild(document.createTextNode(ch.name));
+        channelsList.appendChild(chip);
+      }
+
+      mixesList.innerHTML = '';
+      const hiddenMixes = config.hiddenMixes || [];
+      for (const mix of state.mixes) {
+        const chip = document.createElement('label');
+        chip.className = 'chip';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.dataset.mixId = mix.id;
+        cb.checked = hiddenMixes.includes(mix.id);
+        chip.appendChild(cb);
+        chip.appendChild(document.createTextNode(mix.displayName || mix.name));
+        mixesList.appendChild(chip);
+      }
+
+      // Mix display alias editor.
+      aliasList.innerHTML = '';
+      const aliases = config.mixAliases || {};
+      for (const mix of state.mixes) {
+        const row = document.createElement('div');
+        row.className = 'alias-row';
+        const name = document.createElement('span');
+        name.className = 'mix-name';
+        name.textContent = mix.name;
+        name.title = mix.name;
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.placeholder = `Anzeigename für „${mix.name}"`;
+        input.value = aliases[mix.id] || '';
+        input.dataset.mixId = mix.id;
+        row.appendChild(name);
+        row.appendChild(input);
+        aliasList.appendChild(row);
+      }
+    }
+
+    document.getElementById('save-aliases').addEventListener('click', async () => {
+      const mixAliases = {};
+      for (const input of aliasList.querySelectorAll('input[type="text"]')) {
+        const value = input.value.trim();
+        if (value) mixAliases[input.dataset.mixId] = value;
+      }
+      const res = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mixAliases }),
+      });
+      const data = await res.json();
+      aliasesMsg.textContent = data.ok
+        ? 'Anzeigenamen gespeichert — das Widget wird sofort aktualisiert.'
+        : 'Fehler beim Speichern.';
+      aliasesMsg.className = data.ok ? 'msg ok' : 'msg warn';
+    });
+
+    document.getElementById('save-hidden-mixes').addEventListener('click', async () => {
+      const hiddenMixes = [];
+      for (const cb of mixesList.querySelectorAll('input[type="checkbox"]')) {
+        if (cb.checked) hiddenMixes.push(cb.dataset.mixId);
+      }
+      const res = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hiddenMixes }),
+      });
+      const data = await res.json();
+      hiddenMixesMsg.textContent = data.ok
+        ? 'Ausblenden gespeichert — das Widget wird sofort aktualisiert.'
+        : 'Fehler beim Speichern.';
+      hiddenMixesMsg.className = data.ok ? 'msg ok' : 'msg warn';
+    });
+
+    document.getElementById('save-port').addEventListener('click', async () => {
+      const port = Number(portInput.value);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        portMsg.textContent = 'Ungültiger Port (1–65535).';
+        portMsg.className = 'msg warn';
+        return;
+      }
+      const res = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ port }),
+      });
+      const data = await res.json();
+      if (data.restartRequired) {
+        portMsg.textContent = 'Gespeichert. Neustart erforderlich — im Tray-Menü „Neustart" wählen.';
+        portMsg.className = 'msg warn';
+      } else {
+        portMsg.textContent = 'Gespeichert.';
+        portMsg.className = 'msg ok';
+      }
+    });
+
+    load();
+  </script>
+</body>
+</html>
