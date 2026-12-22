@@ -3,21 +3,85 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * Widget theme colors (CSS variables). All values are hex colors.
+ * The base colors a user can configure. Everything else is derived from these
+ * three, so the settings page stays simple (3 pickers + presets).
  */
-export interface ThemeConfig {
+export interface ThemeInput {
   bg: string;
+  accent: string;
+  text: string;
+}
+
+/**
+ * Widget theme colors (CSS variables). All values are hex colors.
+ * `panel` … `faderTrack` are derived automatically from the base colors.
+ */
+export interface ThemeConfig extends ThemeInput {
   panel: string;
   panel2: string;
   border: string;
-  text: string;
   textDim: string;
-  accent: string;
   accent2: string;
   /** Text color used on accent-colored elements (e.g. active mix buttons). */
   accentText: string;
   danger: string;
   faderTrack: string;
+}
+
+// --- Color helpers (hex only) ---
+
+function hexToRgb(hex: string): [number, number, number] {
+  const h = hex.replace('#', '');
+  return [
+    parseInt(h.slice(0, 2), 16),
+    parseInt(h.slice(2, 4), 16),
+    parseInt(h.slice(4, 6), 16),
+  ];
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const c = (v: number) =>
+    Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  return `#${c(r)}${c(g)}${c(b)}`;
+}
+
+/** Mix color a toward color b by t (0 = a, 1 = b). */
+function mix(a: string, b: string, t: number): string {
+  const [ar, ag, ab] = hexToRgb(a);
+  const [br, bg, bb] = hexToRgb(b);
+  return rgbToHex(ar + (br - ar) * t, ag + (bg - ag) * t, ab + (bb - ab) * t);
+}
+
+/** Bruce Lindbloom relative luminance, 0..1 (dark -> light). */
+function luminance(hex: string): number {
+  const [r, g, b] = hexToRgb(hex)
+    .map((v) => v / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * Derive the full widget theme from the three user-facing base colors.
+ * Keeping the math here means users only ever tune 3 colors.
+ */
+export function deriveTheme(input: ThemeInput): ThemeConfig {
+  const bg = input.bg;
+  const accent = input.accent;
+  const text = input.text;
+  const border = mix(bg, '#ffffff', 0.16);
+  return {
+    bg,
+    accent,
+    text,
+    panel: mix(bg, '#ffffff', 0.05),
+    panel2: mix(bg, '#ffffff', 0.1),
+    border,
+    textDim: mix(text, bg, 0.42),
+    accent2: mix(accent, '#ffffff', 0.28),
+    accentText: luminance(accent) > 0.5 ? '#0f0f0f' : '#f4f4f4',
+    danger: '#e5484d',
+    faderTrack: border,
+  };
 }
 
 /**
@@ -38,19 +102,12 @@ export interface CompanionConfig {
   theme: ThemeConfig;
 }
 
-export const DEFAULT_THEME: ThemeConfig = {
-  bg: '#0e0e0e',
-  panel: '#161616',
-  panel2: '#1e1e1e',
-  border: '#2c2c2c',
-  text: '#e8e8e8',
-  textDim: '#9a9a9a',
-  accent: '#c9c9c9',
-  accent2: '#e6e6e6',
-  accentText: '#111111',
-  danger: '#d9534f',
-  faderTrack: '#2c2c2c',
-};
+/** Default neutral dark theme ("Graphite"). */
+export const DEFAULT_THEME: ThemeConfig = deriveTheme({
+  bg: '#0f0f10',
+  accent: '#e2e2e4',
+  text: '#f2f2f4',
+});
 
 const DEFAULT_CONFIG: CompanionConfig = {
   port: 3000,
@@ -87,7 +144,7 @@ export function loadConfig(): CompanionConfig {
         ...raw,
         port: normalizePort(raw.port),
         mixAliases: sanitizeMixAliases(raw.mixAliases),
-        theme: { ...DEFAULT_THEME, ...(raw.theme ?? {}) },
+        theme: sanitizeTheme(raw.theme ?? {}),
       };
     }
   } catch (err) {
@@ -113,17 +170,22 @@ export function resolvePort(config: CompanionConfig): number {
 }
 
 /**
- * Validate/merge a partial theme object. Invalid values fall back to defaults.
+ * Validate the three base colors of a partial theme and derive the full
+ * widget theme from them. Invalid/unknown values fall back to defaults.
  */
 export function sanitizeTheme(partial: Record<string, unknown>): ThemeConfig {
-  const out: ThemeConfig = { ...DEFAULT_THEME };
-  for (const key of Object.keys(DEFAULT_THEME) as Array<keyof ThemeConfig>) {
+  const input: ThemeInput = {
+    bg: DEFAULT_THEME.bg,
+    accent: DEFAULT_THEME.accent,
+    text: DEFAULT_THEME.text,
+  };
+  for (const key of Object.keys(input) as Array<keyof ThemeInput>) {
     const value = partial[key];
     if (typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)) {
-      out[key] = value;
+      input[key] = value;
     }
   }
-  return out;
+  return deriveTheme(input);
 }
 
 /**

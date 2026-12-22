@@ -65,9 +65,19 @@
     }
     .color-field label {
       display: block;
+      font-size: 12px;
+      color: var(--text);
+      margin-bottom: 2px;
+      font-weight: 600;
+    }
+    .color-field .color-desc {
       font-size: 11px;
       color: var(--text-dim);
       margin-bottom: 4px;
+    }
+    .presets-row .secondary {
+      padding: 6px 12px;
+      font-size: 12px;
     }
     .color-field input[type="color"] {
       width: 100%;
@@ -160,7 +170,9 @@
 
   <div class="card">
     <h2>Farben (Widget)</h2>
+    <label>Drei Grundfarben — alle weiteren Farben werden automatisch passend abgeleitet.</label>
     <div class="color-grid" id="theme-grid"></div>
+    <div class="row" id="presets-row"></div>
     <div class="row">
       <button id="save-theme">Farben speichern</button>
       <button id="reset-theme" class="secondary">Zurücksetzen</button>
@@ -232,41 +244,53 @@
       }
     });
 
-    // --- Theme colors ---
+    // --- Theme colors (3 base colors, everything else is derived server-side) ---
     const THEME_FIELDS = [
-      ['bg', 'Hintergrund — Widget-Hintergrund'],
-      ['panel', 'Panel — Hintergrund der Kanal-Streifen'],
-      ['panel2', 'Panel dunkel — Buttons & Eingabefelder'],
-      ['border', 'Rahmen — Ränder der Panels & Buttons'],
-      ['text', 'Text — Kanalnamen, Fader-Wert'],
-      ['textDim', 'Text dezent — Beschriftungen, inaktive Buttons'],
-      ['accent', 'Akzent — aktive Mix-Buttons, Fader-Griff, Buttons'],
-      ['accent2', 'Akzent hell — Fader-Griff-Füllung'],
-      ['accentText', 'Akzent-Text — Textfarbe der aktiven Mix-Buttons'],
-      ['danger', 'Gefahr — Rahmen bei gemutetem Kanal'],
-      ['faderTrack', 'Fader-Bahn — Hintergrund der Fader-Spur'],
+      ['bg', 'Hintergrund', 'Widget-Hintergrund & Grundton'],
+      ['accent', 'Akzent', 'aktive Mix-Buttons, Fader-Griff, Pegel'],
+      ['text', 'Text', 'Kanalnamen, Fader-Wert'],
     ];
-    const DEFAULT_THEME = {
-      bg: '#0e0e0e', panel: '#161616', panel2: '#1e1e1e', border: '#2c2c2c',
-      text: '#e8e8e8', textDim: '#9a9a9a', accent: '#c9c9c9', accent2: '#e6e6e6',
-      accentText: '#111111', danger: '#d9534f', faderTrack: '#2c2c2c',
+    const PRESETS = {
+      Dark: { bg: '#0f0f10', accent: '#e2e2e4', text: '#f2f2f4' },
+      Graphite: { bg: '#141417', accent: '#c9c9cc', text: '#e6e6ea' },
+      Amber: { bg: '#0f0f10', accent: '#e0a350', text: '#f0e8e0' },
+      Forest: { bg: '#0f0f10', accent: '#6fae69', text: '#eaf2e8' },
+      Ember: { bg: '#0f0f10', accent: '#e06055', text: '#f2e6e4' },
     };
+    const DEFAULT_THEME = PRESETS.Dark;
     const themeGrid = document.getElementById('theme-grid');
+    const presetsRow = document.getElementById('presets-row');
     const themeMsg = document.getElementById('theme-msg');
     const themeInputs = {};
 
-    for (const [key, label] of THEME_FIELDS) {
+    for (const [key, label, desc] of THEME_FIELDS) {
       const field = document.createElement('div');
       field.className = 'color-field';
       const lbl = document.createElement('label');
       lbl.textContent = label;
+      const detail = document.createElement('div');
+      detail.className = 'color-desc';
+      detail.textContent = desc;
       const input = document.createElement('input');
       input.type = 'color';
       input.dataset.themeKey = key;
       themeInputs[key] = input;
       field.appendChild(lbl);
+      field.appendChild(detail);
       field.appendChild(input);
       themeGrid.appendChild(field);
+    }
+
+    for (const [name, colors] of Object.entries(PRESETS)) {
+      const btn = document.createElement('button');
+      btn.className = 'secondary';
+      btn.textContent = name;
+      btn.addEventListener('click', () => {
+        applyThemeToInputs(colors);
+        themeMsg.textContent = `Preset „${name}" angewendet — „Farben speichern" klicken.`;
+        themeMsg.className = 'msg warn';
+      });
+      presetsRow.appendChild(btn);
     }
 
     function applyThemeToInputs(theme) {

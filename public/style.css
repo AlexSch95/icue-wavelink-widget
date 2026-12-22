@@ -1,4 +1,4 @@
-/* Colors come from theme.css (configurable in the settings panel). */
+/* Colors come from theme.css (3 base colors, everything else derived). */
 
 * {
   box-sizing: border-box;
@@ -13,6 +13,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
 main {
@@ -35,14 +36,14 @@ main {
   min-width: 0;
   height: 100%;
   background: var(--panel);
-  border: 2px solid var(--border);
-  border-radius: 14px;
-  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  transition: border-color 0.15s;
+  gap: 12px;
+  transition: border-color 0.15s ease;
 }
 
 .strip.muted {
@@ -50,11 +51,11 @@ main {
 }
 
 .strip-icon {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   background: var(--panel-2);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -70,7 +71,7 @@ main {
 }
 
 .strip-name {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
   text-align: center;
   width: 100%;
@@ -89,7 +90,7 @@ main {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .fader {
@@ -97,7 +98,7 @@ main {
   appearance: none;
   flex: 1 1 auto;
   min-height: 80px;
-  width: 14px;
+  width: 16px;
   /* Level meter: --level (0-100%) is filled from the bottom in accent color,
      the rest stays as the fader track. Updated live by the widget. */
   background: linear-gradient(
@@ -107,7 +108,7 @@ main {
     var(--fader-track) var(--level, 0%),
     var(--fader-track) 100%
   );
-  border-radius: 7px;
+  border-radius: 8px;
   outline: none;
   cursor: pointer;
   touch-action: none;
@@ -118,64 +119,63 @@ main {
 .fader::-webkit-slider-runnable-track {
   /* Let the input's level-meter gradient show through the track. */
   background: transparent;
-  border-radius: 7px;
+  border-radius: 8px;
 }
 
 .fader::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 44px;
-  height: 30px;
-  border-radius: 8px;
+  width: 48px;
+  height: 32px;
+  border-radius: 10px;
   background: var(--accent-2);
   border: 2px solid var(--accent);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
   cursor: grab;
 }
 
 .fader::-moz-range-thumb {
-  width: 44px;
-  height: 30px;
-  border-radius: 8px;
+  width: 48px;
+  height: 32px;
+  border-radius: 10px;
   background: var(--accent-2);
   border: 2px solid var(--accent);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
   cursor: grab;
 }
 
 .fader-value {
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }
 
-/* --- Mix routing toggles (big touch pills) --- */
+/* --- Mix routing toggles (full-width rows, big touch targets) --- */
 
 .mix-toggles {
   width: 100%;
-  border-top: 2px solid var(--border);
-  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .mix-toggle {
   width: 100%;
-  border: 2px solid var(--border);
+  min-height: 46px;
+  border: 1px solid var(--border);
   background: var(--panel-2);
   color: var(--text-dim);
   border-radius: 12px;
-  padding: 10px 18px;
-  font-size: 14px;
-  font-weight: 700;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: border-color 0.15s ease, background-color 0.15s ease,
+    color 0.15s ease, transform 0.1s ease;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  min-height: 44px;
   touch-action: manipulation;
 }
 
@@ -184,15 +184,18 @@ main {
   color: var(--text);
 }
 
+.mix-toggle:active {
+  transform: scale(0.97);
+}
+
 .mix-toggle.active {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-text);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
 .mix-toggle:disabled {
-  opacity: 0.35;
+  opacity: 0.4;
   cursor: not-allowed;
   border-style: dashed;
 }
@@ -209,7 +212,7 @@ main {
   font-size: 15px;
   padding: 20px;
   border: 1px dashed var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   width: 100%;
   text-align: center;
 }
