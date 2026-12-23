@@ -37,7 +37,7 @@ Then open **http://localhost:3000** in your browser (settings at **http://localh
 npm run build:companion
 ```
 
-Produces a single Windows executable at `dist/companion/WaveLinkify.exe` (uses Node's single-executable-app support). Double-click it — no console window appears, only the tray icon. Settings are stored in `config.json` next to the exe and are preserved across rebuilds.
+Produces a **single, fully portable** Windows executable at `dist/companion/WaveLinkify.exe` — everything (web UI, tray helper, icon) is embedded, so you can copy just the exe to any folder and run it. Double-click it: no console window, only a system-tray icon with a proper WaveLinkify icon/name in Task Manager. Settings are stored per-user in `%APPDATA%\WaveLinkify\config.json` (a legacy `config.json` next to the exe is migrated to AppData on first run and then deleted). Only one instance runs at a time.
 
 ## How it works
 

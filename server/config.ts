@@ -1,4 +1,12 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import os from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -117,25 +125,54 @@ const DEFAULT_CONFIG: CompanionConfig = {
   theme: { ...DEFAULT_THEME },
 };
 
+function isPackaged(): boolean {
+  const exe = process.execPath.toLowerCase();
+  return exe.endsWith('.exe') && !exe.includes('node.exe') && !exe.includes('nodejs');
+}
+
 /**
- * Resolve the directory that holds config.json.
- * - Packaged (pkg / node-sea): next to the .exe
- * - Dev (tsx): project root
+ * Resolve the directory that holds config.json. Always a per-user location so
+ * the app is fully portable — nothing is written next to the exe.
  */
 export function configDir(): string {
-  const exe = process.execPath.toLowerCase();
-  if (exe.endsWith('.exe') && !exe.includes('node.exe') && !exe.includes('nodejs')) {
-    return dirname(process.execPath);
+  if (process.platform === 'win32') {
+    const base = process.env.APPDATA || join(os.homedir(), 'AppData', 'Roaming');
+    return join(base, 'WaveLinkify');
   }
-  return join(dirname(fileURLToPath(import.meta.url)), '..');
+  return join(os.homedir(), '.wavelinkify');
 }
 
 export function configPath(): string {
   return join(configDir(), 'config.json');
 }
 
+/**
+ * On first run, copy a legacy config.json (next to the exe, or the project
+ * root in dev) into AppData, then delete it so the folder stays "only the exe".
+ */
+function migrateLegacyConfig(target: string): void {
+  const candidates = [join(dirname(process.execPath), 'config.json')];
+  if (!isPackaged()) {
+    candidates.push(join(dirname(fileURLToPath(import.meta.url)), '..', 'config.json'));
+  }
+  for (const cand of candidates) {
+    if (!existsSync(cand)) continue;
+    try {
+      copyFileSync(cand, target);
+      unlinkSync(cand);
+      console.log(`[config] Migrated settings: ${cand} -> ${target}`);
+      return;
+    } catch (err) {
+      console.error(`[config] Could not migrate ${cand}:`, err);
+    }
+  }
+}
+
 export function loadConfig(): CompanionConfig {
+  const dir = configDir();
+  mkdirSync(dir, { recursive: true });
   const path = configPath();
+  if (!existsSync(path)) migrateLegacyConfig(path);
   try {
     if (existsSync(path)) {
       const raw = JSON.parse(readFileSync(path, 'utf-8'));

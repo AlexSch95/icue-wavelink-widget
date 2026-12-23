@@ -1,6 +1,7 @@
 import express from 'express';
 import { createServer } from 'node:http';
-import { join } from 'node:path';
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
 import { WaveLinkBridge, type BridgeEvent } from './wavelink.js';
 import {
@@ -14,12 +15,50 @@ import {
   type CompanionConfig,
 } from './config.js';
 import { startTray } from './tray.js';
-
-// Resolves to <exe dir>/public when packaged, <project root>/public in dev.
-const PUBLIC_DIR = join(configDir(), 'public');
+import { readAsset } from './assets.js';
+import { log, initLog } from './log.js';
 
 const config = loadConfig();
 const PORT = resolvePort(config);
+
+initLog(configDir());
+
+// --- Single-instance lock (keeps only one instance running; identifiable PID) ---
+const LOCK_PATH = join(configDir(), 'wavelinkify.lock');
+function processAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function acquireLock(): boolean {
+  if (existsSync(LOCK_PATH)) {
+    try {
+      const pid = Number(readFileSync(LOCK_PATH, 'utf-8'));
+      if (pid > 0 && processAlive(pid)) {
+        log('[lock] Another instance is already running (pid', String(pid) + ').');
+        return false;
+      }
+    } catch {
+      // stale/broken lock — ignore and take over
+    }
+  }
+  try {
+    writeFileSync(LOCK_PATH, String(process.pid), 'utf-8');
+    process.on('exit', () => {
+      try {
+        unlinkSync(LOCK_PATH);
+      } catch {
+        /* ignore */
+      }
+    });
+    return true;
+  } catch {
+    return true; // can't write lock — don't block startup
+  }
+}
 
 const app = express();
 const server = createServer(app);
@@ -37,8 +76,6 @@ app.use((_req, res, next) => {
   res.setHeader('X-Frame-Options', 'ALLOWALL');
   next();
 });
-
-app.use(express.static(PUBLIC_DIR));
 
 // --- Config API ---
 
@@ -68,7 +105,7 @@ app.post('/api/config', (req, res) => {
   try {
     saveConfig(next);
   } catch (err) {
-    console.error('[config] Could not save config.json:', err);
+    log('[config] Could not save config.json:', err);
     res.status(500).json({ ok: false, error: 'Konnte config.json nicht schreiben.' });
     return;
   }
@@ -110,7 +147,7 @@ app.get('/theme.css', (_req, res) => {
 // --- Settings page ---
 
 app.get('/settings', (_req, res) => {
-  res.sendFile(join(PUBLIC_DIR, 'settings.html'));
+  res.type('text/html; charset=utf-8').send(readAsset('public/settings.html'));
 });
 
 // --- Wave Link REST API ---
@@ -179,6 +216,31 @@ app.post('/api/mix/:id/mute', (req, res) => {
   res.json({ ok: true });
 });
 
+// --- Static files (served from embedded SEA assets; project dir in dev) ---
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json; charset=utf-8',
+};
+
+app.use((req, res, next) => {
+  let pathname = decodeURIComponent(req.path);
+  if (pathname === '/') pathname = '/index.html';
+  let data: Buffer;
+  try {
+    data = readAsset(`public${pathname}`);
+  } catch {
+    return next();
+  }
+  res.type(MIME[extname(pathname)] || 'application/octet-stream');
+  res.send(data);
+});
+
 // --- WebSocket: real-time push to the widget ---
 
 function broadcast(event: BridgeEvent) {
@@ -205,19 +267,23 @@ bridge.on('levelMeterChanged', (e) => broadcast(e));
 
 // --- Boot ---
 
+if (!acquireLock()) {
+  // Another instance is running — quit quietly (no second server / tray).
+  process.exit(0);
+}
+
 server.on('error', (err: NodeJS.ErrnoException) => {
   if (err.code === 'EADDRINUSE') {
-    console.error(`\n  Port ${PORT} is already in use.`);
-    console.error('  Change the port in config.json or pass --port <number>.\n');
+    log(`Port ${PORT} is already in use.`);
     process.exit(1);
   }
   throw err;
 });
 
 server.listen(PORT, () => {
-  console.log(`\n  WaveLinkify widget: http://localhost:${PORT}`);
-  console.log(`  Settings:          http://localhost:${PORT}/settings`);
-  console.log(`  Config file:       ${configPath()}\n`);
+  log(`WaveLinkify widget: http://localhost:${PORT}`);
+  log(`Settings:          http://localhost:${PORT}/settings`);
+  log(`Config file:       ${configPath()}`);
   bridge.start();
   startTray({ getPort: () => PORT, onExit: shutdown });
 });
