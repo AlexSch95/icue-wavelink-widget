@@ -44,6 +44,8 @@ export class WaveLinkBridge extends EventEmitter {
   private mixAliases: Record<string, string> = {};
   private hiddenMixes: string[] = [];
   private lastMeterEmit = 0;
+  private subscribedChannels = new Set<string>();
+  private subscribedMixes = new Set<string>();
 
   constructor() {
     super();
@@ -134,15 +136,30 @@ export class WaveLinkBridge extends EventEmitter {
 
   // --- SDK wiring ---
 
+  /** Subscribe a channel's VU meter once (skip if already subscribed). */
+  private subscribeChannelMeter(id: string): void {
+    if (!this.subscribedChannels.has(id)) {
+      this.subscribedChannels.add(id);
+      this.sdk.subscribeLevelMeter('channel', id);
+    }
+  }
+
+  /** Subscribe a mix's VU meter once (skip if already subscribed). */
+  private subscribeMixMeter(id: string): void {
+    if (!this.subscribedMixes.has(id)) {
+      this.subscribedMixes.add(id);
+      this.sdk.subscribeLevelMeter('mix', id);
+    }
+  }
+
+  private subscribeAllMeters(): void {
+    for (const channel of this.sdk.getChannels()) this.subscribeChannelMeter(channel.id);
+    for (const mix of this.sdk.getMixes()) this.subscribeMixMeter(mix.id);
+  }
+
   private registerSdkEvents() {
     this.sdk.on('ready', () => {
-      // Opt in to live VU meters for every channel and mix.
-      for (const channel of this.sdk.getChannels()) {
-        this.sdk.subscribeLevelMeter('channel', channel.id);
-      }
-      for (const mix of this.sdk.getMixes()) {
-        this.sdk.subscribeLevelMeter('mix', mix.id);
-      }
+      this.subscribeAllMeters();
       this.emit('connection', { connected: true });
       this.emit('state', { state: this.getState() });
     });
@@ -151,13 +168,30 @@ export class WaveLinkBridge extends EventEmitter {
       this.emit('connection', { connected: false });
     });
 
-    this.sdk.on('channelChanged', (id: string, _mixIds: string[], changedProperties: string[]) => {
+    // Channels/mixes can be added later (e.g. a new "Browser" channel). Sync
+    // their meters so the faders animate, and push a fresh snapshot so the
+    // widget renders the new items.
+    this.sdk.on('channelsChanged', () => {
+      this.subscribeAllMeters();
+      this.emit('state', { state: this.getState() });
+    });
+
+    this.sdk.on('mixesChanged', () => {
+      this.subscribeAllMeters();
+      this.emit('state', { state: this.getState() });
+    });
+
+    this.sdk.on('channelChanged', (id: string, _mixIds: string[] | undefined, changedProperties: string[]) => {
+      // A brand-new channel sometimes only arrives via channelChanged —
+      // subscribe its meter too, just in case.
+      this.subscribeChannelMeter(id);
       // Include the authoritative, up-to-date channel so the panel can stay in sync.
       const channel = this.sdk.getChannelById(id);
       this.emit('channelChanged', { type: 'channelChanged', id, changedProperties, channel });
     });
 
     this.sdk.on('mixChanged', (id: string) => {
+      this.subscribeMixMeter(id);
       this.emit('mixChanged', { id });
     });
 
